@@ -218,6 +218,11 @@ body:has(#basic-shell:not([hidden])) .demo-bar { position: static; }
   background: var(--green); color: white; font-weight: bold;
 }
 .basic-run.stopping { background: #fff2f2; border-color: #d97c7e; color: #a82126; }
+.basic-progress { display: grid; gap: .38em; margin-top: .8em; }
+.basic-progress label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25em .6em; color: #504c50; font-size: .88em; }
+.basic-progress label span { font-variant-numeric: tabular-nums; }
+.basic-progress progress { display: block; width: 100%; height: .45em; accent-color: var(--red); }
+.basic-monitoring .basic-chart-window { color: #625e61; font-size: .8em; }
 .basic-run-state { display: block; min-height: 1.35em; margin-top: .55em; font-size: .88em; color: #504c50; }
 .basic-focus { display: flex; flex-direction: column; }
 .basic-focus svg {
@@ -625,7 +630,7 @@ if(amp!==null&&amp>0){svg.append(svgNode('line',{x1:x0,x2:x0+w,y1:top,y2:top,str
 if(amp!==null&&period>0){const defs=svgNode('defs');const clip=svgNode('clipPath',{id:'sonicationProgressClip',clipPathUnits:'userSpaceOnUse'});clip.append(svgNode('rect',{'data-progress-clip':'1',x:x0,y:30,width:0,height:70}));defs.append(clip);svg.append(defs);const red=svgNode('g',{'clip-path':'url(#sonicationProgressClip)'});red.append(svgNode('rect',{x:x0,y:30,width:w,height:y0-30,fill:'#6a1b1a',opacity:.10}));const planned=svgNode('g');for(let i=0;i<n;i++){const x=x0+i*step,end=x+step*dc/100;if(dc>0&&amp>0){const path='M'+x+' '+y0+' V'+top+' H'+end+' V'+y0;planned.append(svgNode('rect',{x,y:top,width:end-x,height:y0-top,fill:'#f0f0f2'}),svgNode('path',{d:path,fill:'none',stroke:'#9d9da5','stroke-width':1.8,'stroke-linejoin':'round'}));red.append(svgNode('rect',{x,y:top,width:end-x,height:y0-top,fill:'#6a1b1a',opacity:.9}),svgNode('path',{d:path,fill:'none',stroke:'#6a1b1a','stroke-width':2,'stroke-linejoin':'round'}));}}svg.append(planned,red);
 const end=x0+step*dc/100;const label=(a,b,txt)=>{if(b-a<.5)return;const mid=(a+b)/2;svg.append(svgNode('path',{d:'M'+a+' 28 V18 H'+b+' V28',stroke:'#96969e',fill:'none','stroke-width':.8}),svgNode('text',{x:mid,y:21.5,'text-anchor':'middle','font-size':10,'font-weight':600,fill:'#626268',stroke:'#fff','stroke-width':5,'stroke-linejoin':'round','paint-order':'stroke fill'},txt));};label(x0,end,timeText(period*dc/100));label(end,x0+step,timeText(period*(1-dc/100)));}
 else svg.append(svgNode('text',{x:x0+w/2,y:55,'text-anchor':'middle','font-size':12,fill:'#686870'},'Target pressure estimate unavailable'));}
-const clip=svg.querySelector('[data-progress-clip]');if(clip){const f=basic?(running?Math.max(0,Math.min(1,(d.sd-(basicDeadline-performance.now())/1000)/Math.min(3,d.sd))):0):pulsePlaybackFraction(timelineRun?.plan,elapsed,phase,running,timelineRun?.playbackRate);clip.setAttribute('width',(w*f).toFixed(2));}
+const clip=svg.querySelector('[data-progress-clip]');if(clip){const f=basic?(d.sd>0?Math.min(1,basicElapsedSeconds(d.sd)/Math.min(BASIC_CHART_MAX_SECONDS,d.sd)):0):pulsePlaybackFraction(timelineRun?.plan,elapsed,phase,running,timelineRun?.playbackRate);clip.setAttribute('width',(w*f).toFixed(2));}
 }
 function drawMonitoring(){drawSonication();drawThermal();drawTargetTrend();}
 function drawTargetTrend(){const root=controls.querySelector('.thermal-panel');const svg=root?.querySelector('.target-trend svg');if(!svg)return;svg.replaceChildren();const t=thermalValues();const max=Math.max(1.2,Math.ceil(t.targetLimit*11)/10);const duration=monitor.started?monitor.total:Math.max(0,data.stim);const x=v=>35+250*v/(duration||1),y=v=>76-60*v/max;for(let i=0;i<=3;i++){const v=max*i/3;svg.append(svgNode('line',{x1:35,x2:285,y1:y(v),y2:y(v),stroke:'#e8e8ed'}),svgNode('text',{x:30,y:y(v)+3,'text-anchor':'end','font-size':9,fill:'#777780'},v.toFixed(1)));}svg.append(svgNode('line',{x1:35,x2:285,y1:y(t.targetLimit),y2:y(t.targetLimit),stroke:'#b66b29','stroke-dasharray':'4 3'}),svgNode('text',{x:284,y:Math.max(9,y(t.targetLimit)-4),'text-anchor':'end','font-size':9,fill:'#9a4a08'},'Limit '+t.targetLimit.toFixed(2)+' °C'));if(monitor.samples.length){const path=monitor.samples.map(([a,b],i)=>(i?'L':'M')+x(a).toFixed(2)+' '+y(b).toFixed(2)).join(' ');const last=monitor.samples[monitor.samples.length-1];svg.append(svgNode('path',{d:path+' L'+x(last[0])+' 76 L35 76 Z',fill:'#6a1b1a',opacity:.07}),svgNode('path',{d:path,stroke:'#6a1b1a','stroke-width':2,'stroke-linejoin':'round',fill:'none'}),svgNode('circle',{cx:x(last[0]),cy:y(last[1]),r:3,fill:'#6a1b1a',stroke:'#fff','stroke-width':1}));}svg.append(svgNode('text',{x:35,y:91,'font-size':9,fill:'#777780'},'0'),svgNode('text',{x:285,y:91,'font-size':9,fill:'#777780','text-anchor':'end'},duration+' min'));}
@@ -646,8 +651,8 @@ function select(x,y,w,h,key,label,options,change){const e=document.createElement
 function seg(x,y,w,h,labels,active,click,disabled=false){const e=div(x,y,w,h,'seg');labels.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.className=i===active?'active':'';b.setAttribute('aria-pressed',String(i===active));b.disabled=disabled;b.onclick=()=>click(i);e.append(b);});return e;}
 function resize(){if(mode==='basic')return;const W=mode==='login'?1408:1425,H=mode==='login'?1056:mode==='advanced'?1410:1320;let available=window.innerWidth, scale=Math.min(1,available/W);if(mode==='login')scale=Math.min(scale,(window.innerHeight-35)/H);scale=Math.max(.15,scale);viewport.style.width=W*scale+'px';viewport.style.height=H*scale+'px';stage.style.width=W+'px';stage.style.height=H+'px';stage.style.transform=`scale(${scale})`;}
 window.addEventListener('resize',resize);
-function stopRun(){if(running&&timelineRun){timelineRun.elapsed=Math.min(timelineRun.total,elapsed);timelineRun.status=timelineRun.elapsed>=timelineRun.total-1e-8?'Completed':'Stopped';}clearInterval(timer);timer=null;running=false;paused=false;armed=false;phase=-1;elapsed=0;}
-function go(next){if(mode!==next&&running){if(mode==='basic')basicRunState='Sonication stopped';stopRun();toast('Demo run stopped before switching mode.');}if(next==='advanced'&&!advancedSeen){warning=true;advancedSeen=true;armed=false;}mode=next;render();}
+function stopRun(){if(running&&mode==='basic'){basicElapsed=basicElapsedSeconds(activeSettings.sd);basicRunState='Sonication stopped';}if(running&&timelineRun){timelineRun.elapsed=Math.min(timelineRun.total,elapsed);timelineRun.status=timelineRun.elapsed>=timelineRun.total-1e-8?'Completed':'Stopped';}clearInterval(timer);timer=null;running=false;paused=false;armed=false;phase=-1;elapsed=0;}
+function go(next){if(mode!==next&&running){stopRun();toast('Demo run stopped before switching mode.');}if(next==='advanced'&&!advancedSeen){warning=true;advancedSeen=true;armed=false;}mode=next;render();}
 function updateFooter(){const state=mode==='login'?'UI preview only':warning?'Power supply warning · PS-104':running?(mode==='basic'?'Sonication running':paused?'Protocol paused':'Protocol running'):armed?'Stimulation enabled · simulated':'System ready · demo';$('#state').textContent=(mode!=='login'&&!running&&!warning&&evkDepthError(mode==='basic'?data.foci[0][2]:selectedDepth())?'Depth exceeds the 1-chip EVK limit · select the 4-chip EVK':state)+(dirty&&mode!=='login'?' · settings changed':'');}
 const uiNS='http://www.w3.org/2000/svg';
 function svgNode(tag,attrs={},txt){const el=document.createElementNS(uiNS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;return el;}
@@ -720,7 +725,12 @@ function basicSettings(){
   };
 }
 
-let basicDeadline=0,basicRunState='Ready to simulate';
+const BASIC_CHART_MAX_SECONDS=10;
+let basicStartedAt=0,basicElapsed=0,basicRunState='Ready to simulate';
+
+function basicElapsedSeconds(duration){
+  return Math.min(duration,running?(performance.now()-basicStartedAt)/1000:basicElapsed);
+}
 
 function renderBasic(){
   const shell=$('#basic-shell');
@@ -756,6 +766,10 @@ function renderBasic(){
         <p class="basic-meta">Single focus · Material: Generic soft tissue</p>
         <p id="basic-error" class="basic-error" role="status"></p>
         <button type="button" class="basic-run"></button>
+        <div class="basic-progress">
+          <label for="basic-progress"><strong>Sonication progress</strong><span class="basic-progress-label"></span></label>
+          <progress id="basic-progress" max="1" value="0"></progress>
+        </div>
         <output class="basic-run-state" role="status"></output>
       </section>
       <section class="basic-card basic-focus">
@@ -782,6 +796,7 @@ function renderBasic(){
   shell.querySelector('.basic-header').append(sessionMenu());
   for(const button of shell.querySelectorAll('[data-mode]'))button.onclick=()=>go(button.dataset.mode);
   bindBoardSelector($('#basic-evk'),()=>{
+    basicElapsed=0;
     basicRunState='Ready to simulate';
     drawBasic();
     updateFooter();
@@ -802,13 +817,18 @@ function renderBasic(){
         dirty=true;
         armed=false;
       }
+      basicElapsed=0;
       basicRunState='Ready to simulate';
       drawBasic();
       updateFooter();
     };
   }
   shell.querySelector('.basic-run').onclick=runBasic;
-  mountSonicationPanel(shell.querySelector('.sonication-panel'));
+  const sonication=shell.querySelector('.sonication-panel');
+  mountSonicationPanel(sonication);
+  const chartWindow=document.createElement('span');
+  chartWindow.className='basic-chart-window';
+  sonication.querySelector('.sonication-pattern').append(chartWindow);
   drawBasic();
 }
 
@@ -839,7 +859,9 @@ function drawBasic(){
   run.disabled=!running&&!!issue;
   run.classList.toggle('stopping',running);
   run.textContent=running?'■ Stop':'▶ Run single sonication · '+fmt(d.sd,8)+' s';
-  updateBasicClock();
+  const chartDuration=Math.min(d.sd,BASIC_CHART_MAX_SECONDS);
+  set('.basic-chart-window',chartDuration>0?'Animation window: '+(d.sd>chartDuration?'first ':'')+fmt(chartDuration,8)+' s':'');
+  updateBasicClock(d.sd);
   set('.basic-focus-label',Number.isFinite(depth)&&depth>0?'X 0 · Y 0 · Z '+fmt(depth,6)+' mm':'Enter a target depth');
   drawBasicFocus(shell.querySelector('.basic-focus svg'),depth,!!depthIssue);
   drawSonication();
@@ -873,11 +895,12 @@ function drawBasicFocus(svg,depth,blocked){
   }
 }
 
-function updateBasicClock(){
-  const status=$('#basic-shell .basic-run-state');
-  if(!running||!status)return;
-  status.setAttribute('aria-live','off');
-  status.textContent='Simulating · '+Math.max(0,(basicDeadline-performance.now())/1000).toFixed(1)+' s remaining';
+function updateBasicClock(duration){
+  const done=basicElapsedSeconds(duration), fraction=duration>0?done/duration:0;
+  const percent=running?Math.min(99,Math.floor(fraction*100)):Math.floor(fraction*100);
+  $('#basic-progress').value=fraction;
+  $('.basic-progress-label').textContent=percent+'% · '+done.toFixed(1)+' / '+fmt(duration,8)+' s';
+  if(running) $('.basic-run-state').textContent='Simulating';
 }
 
 function runBasic(){
@@ -888,19 +911,21 @@ function runBasic(){
   timelineRun=null;
   resetMonitor();
   running=true;
-  basicDeadline=performance.now()+activeSettings.sd*1000;
+  basicElapsed=0;
+  basicStartedAt=performance.now();
   record('Start simulated single sonication');
   render();
   $('.basic-run')?.focus();
   timer=setInterval(()=>{
-    if(performance.now()>=basicDeadline){finishBasic('Sonication completed');return;}
-    updateBasicClock();
+    if(basicElapsedSeconds(activeSettings.sd)>=activeSettings.sd){finishBasic('Sonication completed');return;}
+    updateBasicClock(activeSettings.sd);
     drawSonication();
   },50);
 }
 
 function finishBasic(status){
   stopRun();
+  if(status==='Sonication completed')basicElapsed=activeSettings.sd;
   basicRunState=status;
   record(status);
   render();
@@ -919,7 +944,7 @@ bindBoardSelector(root.querySelector('select'), updateFooter);}
 function showStatusDetails(){const d=document.createElement('dialog');d.className='status-dialog';const warn=warning;d.innerHTML='<header><div><span class="dialog-kicker">SYSTEM STATUS · DEMO</span><h2>'+(warn?'Power supply check required':'System checks passed')+'</h2></div><span class="dialog-code '+(warn?'warn':'ok')+'">'+(warn?'PS-104':'OK-000')+'</span></header><dl><dt>Component</dt><dd>'+(warn?'DC power supply':'Power supply, motherboard, transducer')+'</dd><dt>Issue</dt><dd>'+(warn?'Simulated power supply check has not passed. Exact hardware fault mapping is not implemented.':'All simulated checks are ready.')+'</dd><dt>Effect</dt><dd>'+(warn?'Start Protocol and Enable Stimulation are unavailable.':'Demo protocol can be started.')+'</dd><dt>Recommended action</dt><dd>'+(warn?'Check the supply and connections; select Check status to repeat the demo check. Email <a href="mailto:gandhi@liminal-labs.tech">gandhi@liminal-labs.tech</a>.':'No action required.')+'</dd></dl><footer><button class="btn neutral">Close</button></footer>';document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
 function convertUnit(key,old,newV,isRise=false){if(old===newV)return;if(old.startsWith('°C')&&newV.startsWith('°F'))data[key]=+(data[key]*1.8+(isRise?0:32)).toFixed(2);else if(old.startsWith('°F')&&newV.startsWith('°C'))data[key]=+((data[key]-(isRise?0:32))/1.8).toFixed(2);render();}
 function pressureUnit(old,newV){if(old===newV)return;data.pressure=+(old==='kPa'?data.pressure/1000:data.pressure*1000).toFixed(4);render();}
-function sessionMenu(){const sess=document.createElement('select');sess.className='session-select';sess.setAttribute('aria-label','Session menu');for(const s of ['Session Demo','Simulate power supply warning','Clear demo warning','Export session','Reset demo','Sign out']){const o=document.createElement('option');o.value=s;o.textContent=s;sess.append(o);}sess.onchange=()=>{let v=sess.value;sess.value='Session Demo';if(v==='Simulate power supply warning'){warning=true;stopRun();record('Simulated warning');render();toast('PS-104 · simulated power supply warning.');}if(v==='Clear demo warning'){warning=false;render();}if(v==='Export session')exportSession();if(v==='Reset demo'){stopRun();data=structuredClone(initial);basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;warning=mode==='advanced';render();toast('Demo reset.');}if(v==='Sign out'){stopRun();user='';advancedSeen=false;warning=false;data=structuredClone(initial);basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;events.length=0;go('login');}};return sess;}
+function sessionMenu(){const sess=document.createElement('select');sess.className='session-select';sess.setAttribute('aria-label','Session menu');for(const s of ['Session Demo','Simulate power supply warning','Clear demo warning','Export session','Reset demo','Sign out']){const o=document.createElement('option');o.value=s;o.textContent=s;sess.append(o);}sess.onchange=()=>{let v=sess.value;sess.value='Session Demo';if(v==='Simulate power supply warning'){warning=true;stopRun();record('Simulated warning');render();toast('PS-104 · simulated power supply warning.');}if(v==='Clear demo warning'){warning=false;render();}if(v==='Export session')exportSession();if(v==='Reset demo'){stopRun();data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;warning=mode==='advanced';render();toast('Demo reset.');}if(v==='Sign out'){stopRun();user='';advancedSeen=false;warning=false;data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;events.length=0;go('login');}};return sess;}
 function consoleScreen(){const a=mode==='advanced';seg(240,15,330,34,['Basic','Standard','Advanced'],a?2:1,i=>go(['basic','standard','advanced'][i]));place(sessionMenu(),1203,15,189,34,'select session-select');status();
 if(a){seg(303,211,266,27,['Pressure','Voltage'],data.control==='Voltage'?1:0,i=>{data.control=i?'Voltage':'Pressure';dirty=true;render();},running);inp(303,252,123,27,'pressure','Set pressure on anatomical target',{readOnly:data.control==='Voltage',get:()=>data.control==='Voltage'?'':data.pressure,min:0});select(465,252,104,27,'pressureUnit','Pressure unit',['kPa','MPa'],pressureUnit);inp(303,289,123,27,'voltage','Drive voltage',{readOnly:data.control==='Pressure',get:()=>data.control==='Pressure'?'':data.voltage,min:0});inp(303,351,123,27,'device','Device temperature limit',{min:0});select(465,351,104,27,'deviceUnit','Device temperature unit',['°C','°F'],(o,n)=>convertUnit('device',o,n));inp(303,388,123,27,'target','Target temperature rise limit',{min:0});select(465,388,104,27,'targetUnit','Target temperature rise unit',['°C rise','°F rise'],(o,n)=>convertUnit('target',o,n,true));div(49,503,360,29,'label-overlay','Temperature rise').style.cssText+=';background:#eadede;font-weight:bold;font-size:13px';}
 else{inp(303,217,122,31,'pressure','Set pressure on anatomical target',{min:0});select(465,217,104,31,'pressureUnit','Pressure unit',['kPa','MPa'],pressureUnit);div(34,299,260,23,'label-overlay','Device temperature limit').style.fontSize='13px';inp(308,293,126,31,'device','Device temperature limit',{min:0});select(469,293,106,31,'deviceUnit','Device temperature unit',['°C','°F'],(o,n)=>convertUnit('device',o,n));inp(308,330,126,31,'target','Target temperature rise limit',{min:0});select(469,330,106,31,'targetUnit','Target temperature rise unit',['°C rise','°F rise'],(o,n)=>convertUnit('target',o,n,true));div(48,475,355,32,'label-overlay','Temperature rise').style.cssText+=';background:#eadede;font-weight:bold;font-size:13px';}
@@ -967,6 +992,6 @@ btn(981,723+dy,136,32,'▶ Start Protocol','green',startProtocol,warning||runnin
 function demoPlaybackRate(stim){return stim>0?Math.min(1,stim/5):1;}
 function startProtocol(){if(warning||running||!checkEvkDepth())return;const plan=timelinePlan();const total=plan.total;if(total<=0){toast('Set a positive protocol duration.');return;}running=true;armed=true;paused=false;elapsed=0;phase=plan.baseline>0?0:plan.stim>0?1:2;activeSettings=structuredClone(data);activeCalc={...calcCurrent(),demoRise:currentTemperature()};resetMonitor(plan.stim);timelineRun={plan,total,elapsed:0,status:'Running',playbackRate:demoPlaybackRate(plan.stim)};record('Start demo protocol');render();timer=setInterval(()=>{if(paused)return;const dt=Math.min(.1*timelineRun.playbackRate,total-elapsed);advanceMonitor(dt);elapsed+=dt;const cycle=plan.baseline+plan.stim+plan.post;if(elapsed>=total-1e-8){stopRun();record('Demo protocol complete');render();toast('Demo protocol completed.');return;}const pos=(elapsed+1e-8)%cycle,next=pos<plan.baseline?0:pos<plan.baseline+plan.stim?1:2;if(next!==phase){phase=next;render();}else {drawMonitoring();drawTimeline();}updateFooter();},100);}
 function exportSession(){const blob=new Blob([JSON.stringify({demo:true,notice:'Temperature rise, device readings and waveform are simulated; no hardware or safety enforcement',session,settings:mode==='basic'?basicSettings():data,calculated:{...calcCurrent(),demoRise:currentTemperature()},runSettings:activeSettings,runCalculated:activeCalc,simulatedTemperatureSamples:monitor.samples,events},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='liminal-demo-session.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Demo session exported.');}
-$('#reset').onclick=()=>{if(mode==='login'){render();return;}stopRun();data=structuredClone(initial);basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;warning=mode==='advanced';dirty=false;lastEstimate=335;render();toast('Demo reset.');};render();
+$('#reset').onclick=()=>{if(mode==='login'){render();return;}stopRun();data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;warning=mode==='advanced';dirty=false;lastEstimate=335;render();toast('Demo reset.');};render();
 
 </script></body></html>
