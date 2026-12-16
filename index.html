@@ -638,7 +638,7 @@ body:has(.compact-console) .app-padding { padding-bottom: 0; }
 const $=s=>document.querySelector(s), art=$('#art'), controls=$('#controls'), stage=$('#stage'), viewport=$('#viewport');
 const EVK_ONE='EVK · 1 chip', EVK_FOUR='EVK · 4 chips', SINGLE_CHIP_MAX_DEPTH=15, BASIC_TISSUE='Generic soft tissue', BASIC_PRF=1;
 const initial={tissue:'Skin to vagus nerve',tissueCustomized:false,motherboard:EVK_ONE,pressure:1,pressureUnit:'MPa',voltage:70,device:39,deviceUnit:'°C',target:1,targetUnit:'°C rise',prf:1,duty:20,sd:3,isi:4.5,baseline:3,stim:3,post:3,reps:3,waterSpeed:1480,waterDensity:998,waterAtt:0.0022,targetSpeed:1540,targetDensity:1050,targetAtt:.58,control:'Pressure',frequency:4,pathMM:12,apertureMM:5,absorption:.3,heatCapacity:3600,conductivity:.5,focus:0,foci:[[0,0,10],[0,0,15],[0,0,15]],sweep:[[0,1,0],[0,1,0],[5,1,5]]};
-let data=structuredClone(initial), mode='login', user='', warning=false, advancedSeen=false, armed=false, running=false, paused=false, elapsed=0, phase=-1, timer=null, dirty=false, toastTimer, lastEstimate=335, session='Session Demo';
+let data=structuredClone(initial), mode='login', user='', warning=false, advancedSeen=false, running=false, paused=false, elapsed=0, phase=-1, timer=null, dirty=false, toastTimer, lastEstimate=335, session='Session Demo';
 const events=[];
 const tissueNames=[BASIC_TISSUE,'Skin to vagus nerve','Brain','Skin to spleen','Water'];
 const tissueKeys=['waterSpeed','waterDensity','waterAtt','targetSpeed','targetDensity','targetAtt','pathMM','absorption','heatCapacity','conductivity'];
@@ -691,7 +691,7 @@ function drawSonication(){
   root.querySelector('.sonication-duty-track i').style.width=duty+'%';
 
   const status=root.querySelector('.sonication-state');
-  status.textContent=paused?'Paused':!running?(!basic&&armed?'Armed · start protocol':'Pattern preview'):!basic&&phase===0?'Baseline':
+  status.textContent=paused?'Paused':!running?'Pattern preview':!basic&&phase===0?'Baseline':
     !basic&&phase===2?'Recovery':active?'Stimulation phase':
     elapsedInTrain!==null&&elapsedInTrain>=settings.sd?'Between sonications':'No acoustic output';
   status.dataset.state=active?'active':paused?'paused':'idle';
@@ -787,9 +787,9 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 compactConsole.addEventListener('change',()=>{if(mode==='standard'||mode==='advanced')render();});
-function stopRun(){if(running&&mode==='basic'){basicElapsed=basicElapsedSeconds(activeSettings.sd);basicRunState='Sonication stopped';}if(running&&timelineRun){timelineRun.elapsed=Math.min(timelineRun.total,elapsed);timelineRun.status=timelineRun.elapsed>=timelineRun.total-1e-8?'Completed':'Stopped';}clearInterval(timer);timer=null;running=false;paused=false;armed=false;phase=-1;elapsed=0;}
-function go(next){if(mode!==next&&running){stopRun();toast('Demo run stopped before switching mode.');}if(next==='advanced'&&!advancedSeen){warning=true;advancedSeen=true;armed=false;}mode=next;render();}
-function updateFooter(){const state=mode==='login'?'UI preview only':warning?'Power supply warning · PS-104':running?(mode==='basic'?'Sonication running':paused?'Protocol paused':'Protocol running'):armed?'Stimulation enabled · simulated':'System ready · demo';$('#state').textContent=(mode!=='login'&&!running&&!warning&&evkDepthError(mode==='basic'?data.foci[0][2]:selectedDepth())?'Depth exceeds the 1-chip EVK limit · select the 4-chip EVK':state)+(dirty&&mode!=='login'?' · settings changed':'');}
+function stopRun(){if(running&&mode==='basic'){basicElapsed=basicElapsedSeconds(activeSettings.sd);basicRunState='Sonication stopped';}if(running&&timelineRun){timelineRun.elapsed=Math.min(timelineRun.total,elapsed);timelineRun.status=timelineRun.elapsed>=timelineRun.total-1e-8?'Completed':'Stopped';}clearInterval(timer);timer=null;running=false;paused=false;phase=-1;elapsed=0;}
+function go(next){if(mode!==next&&running){stopRun();toast('Demo run stopped before switching mode.');}if(next==='advanced'&&!advancedSeen){warning=true;advancedSeen=true;}mode=next;render();}
+function updateFooter(){const state=mode==='login'?'UI preview only':warning?'Power supply warning · PS-104':running?(mode==='basic'?'Sonication running':paused?'Protocol paused':'Protocol running'):'System ready · demo';$('#state').textContent=(mode!=='login'&&!running&&!warning&&evkDepthError(mode==='basic'?data.foci[0][2]:selectedDepth())?'Depth exceeds the 1-chip EVK limit · select the 4-chip EVK':state)+(dirty&&mode!=='login'?' · settings changed':'');}
 const uiNS='http://www.w3.org/2000/svg';
 function svgNode(tag,attrs={},txt){const el=document.createElementNS(uiNS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(txt!==undefined)el.textContent=txt;return el;}
 function buttonContent(e,label){const icons={'▶':'<path d="M7 4.5 18 12 7 19.5Z" fill="currentColor" stroke="none"/>','■':'<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/>','Ⅱ':'<path d="M9 5v14M15 5v14"/>','✓':'<path d="m5 12 4 4 10-10"/>','⟳':'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>'};const first=label[0];if(!icons[first]){e.textContent=label;return;}e.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[first]+'</svg><span></span>';e.querySelector('span').textContent=label.slice(1).trim();e.setAttribute('aria-label',label.slice(1).trim());}
@@ -844,8 +844,6 @@ function bindBoardSelector(select, onChange){
   select.disabled=running;
   select.onchange=()=>{
     data.motherboard=select.value;
-    if(armed){stopRun();if(mode!=='basic')render();}
-    armed=false;
     dirty=true;
     record('EVK selected: '+data.motherboard);
     onChange();
@@ -951,7 +949,6 @@ function renderBasic(){
       if(field.validity.valid&&Number.isFinite(field.valueAsNumber)){
         save(field.valueAsNumber);
         dirty=true;
-        armed=false;
       }
       basicElapsed=0;
       basicRunState='Ready to simulate';
@@ -1129,7 +1126,7 @@ function reflowConsole(advanced){
       fields.append(label);
     }
     if(fields.childElementCount)card.append(fields);
-    for(const node of nodes.filter(node=>node.matches('.tissue-library,.protocol-timeline,.status-message')))moveCompactControl(node,card);
+    for(const node of nodes.filter(node=>node.matches('.tissue-library,.protocol-timeline,.status-message,.protocol-hint')))moveCompactControl(node,card);
     if(id==='focus'){
       const preview=document.createElement('div');
       preview.className='compact-focus-preview';
@@ -1159,7 +1156,7 @@ const power=root.querySelector('.power-icon');power.innerHTML=warning?warnIcon:r
 const code=root.querySelector('.system-code');code.textContent=warning?'PS-104':'OK-000';code.classList.add(warning?'fault':'ok');if(warning)code.classList.add('fault-pulse');code.setAttribute('aria-label',(warning?'PS-104':'OK-000')+' — view status details');code.title=warning?'Click to view fault details.':'Simulated checks passed.';code.onclick=showStatusDetails;root.querySelector('.code-hint').textContent=warning?'Click for details':'';
 const check=root.querySelector('.system-check');buttonContent(check,'⟳ Check status');check.onclick=()=>{warning=false;record('System check: simulated pass');render();toast('All simulated system checks passed.');};
 bindBoardSelector(root.querySelector('select'), updateFooter);}
-function showStatusDetails(){const d=document.createElement('dialog');d.className='status-dialog';const warn=warning;d.innerHTML='<header><div><span class="dialog-kicker">SYSTEM STATUS · DEMO</span><h2>'+(warn?'Power supply check required':'System checks passed')+'</h2></div><span class="dialog-code '+(warn?'warn':'ok')+'">'+(warn?'PS-104':'OK-000')+'</span></header><dl><dt>Component</dt><dd>'+(warn?'DC power supply':'Power supply, motherboard, transducer')+'</dd><dt>Issue</dt><dd>'+(warn?'Simulated power supply check has not passed. Exact hardware fault mapping is not implemented.':'All simulated checks are ready.')+'</dd><dt>Effect</dt><dd>'+(warn?'Start Protocol and Enable Stimulation are unavailable.':'Demo protocol can be started.')+'</dd><dt>Recommended action</dt><dd>'+(warn?'Check the supply and connections; select Check status to repeat the demo check. Email <a href="mailto:gandhi@liminal-labs.tech">gandhi@liminal-labs.tech</a>.':'No action required.')+'</dd></dl><footer><button class="btn neutral">Close</button></footer>';document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
+function showStatusDetails(){const d=document.createElement('dialog');d.className='status-dialog';const warn=warning;d.innerHTML='<header><div><span class="dialog-kicker">SYSTEM STATUS · DEMO</span><h2>'+(warn?'Power supply check required':'System checks passed')+'</h2></div><span class="dialog-code '+(warn?'warn':'ok')+'">'+(warn?'PS-104':'OK-000')+'</span></header><dl><dt>Component</dt><dd>'+(warn?'DC power supply':'Power supply, motherboard, transducer')+'</dd><dt>Issue</dt><dd>'+(warn?'Simulated power supply check has not passed. Exact hardware fault mapping is not implemented.':'All simulated checks are ready.')+'</dd><dt>Effect</dt><dd>'+(warn?'Start Protocol is unavailable.':'Demo protocol can be started.')+'</dd><dt>Recommended action</dt><dd>'+(warn?'Check the supply and connections; select Check status to repeat the demo check. Email <a href="mailto:gandhi@liminal-labs.tech">gandhi@liminal-labs.tech</a>.':'No action required.')+'</dd></dl><footer><button class="btn neutral">Close</button></footer>';document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();}
 function convertUnit(key,old,newV,isRise=false){if(old===newV)return;if(old.startsWith('°C')&&newV.startsWith('°F'))data[key]=+(data[key]*1.8+(isRise?0:32)).toFixed(2);else if(old.startsWith('°F')&&newV.startsWith('°C'))data[key]=+((data[key]-(isRise?0:32))/1.8).toFixed(2);render();}
 function pressureUnit(old,newV){if(old===newV)return;data.pressure=+(old==='kPa'?data.pressure/1000:data.pressure*1000).toFixed(4);render();}
 function sessionMenu(){const sess=document.createElement('select');sess.className='session-select';sess.setAttribute('aria-label','Session menu');for(const s of ['Session Demo','Simulate power supply warning','Clear demo warning','Export session','Reset demo','Sign out']){const o=document.createElement('option');o.value=s;o.textContent=s;sess.append(o);}sess.onchange=()=>{let v=sess.value;sess.value='Session Demo';if(v==='Simulate power supply warning'){warning=true;stopRun();record('Simulated warning');render();toast('PS-104 · simulated power supply warning.');}if(v==='Clear demo warning'){warning=false;render();}if(v==='Export session')exportSession();if(v==='Reset demo'){stopRun();data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;warning=mode==='advanced';render();toast('Demo reset.');}if(v==='Sign out'){stopRun();user='';advancedSeen=false;warning=false;data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;events.length=0;go('login');}};return sess;}
@@ -1170,12 +1167,11 @@ controlSection='focus';focusPanel(a);controlSection='ultrasound';ultrasound(a);c
 function focusPanel(a){seg(630,219,a?746:747,a?32:33,['Single Focus','Second Focus','Third Focus','Sweep'],data.focus,i=>{data.focus=i;render();},running);if(a)btn(1250,171,126,25,'Run Check','secondary',()=>{record('Transducer check');toast('Transducer R1C1 verified (simulated).');});let ys=a?[264,298,332]:[270,304,338], bh=a?27:31;
 if(data.focus!==3){for(let i=0;i<3;i++){inp(778,ys[i],135,bh,null,['X','Y','Z'][i]+' position (mm)',{get:()=>data.foci[data.focus][i],set:v=>data.foci[data.focus][i]=v,onInput:()=>preview(a)});}}else{div(627,a?255:259,425,a?110:117,'panel-cover');['Start','Step','Stop'].forEach((v,i)=>div(739+96*i,a?260:264,80,20,'mini-label',v));['X','Y','Z'].forEach((v,i)=>{div(638,ys[i]+3,82,24,'mini-label',v+' (mm)');for(let j=0;j<3;j++)inp(729+j*96,ys[i]+18,85,a?22:24,null,v+' '+['start','step','stop'][j],{get:()=>data.sweep[i][j],set:n=>data.sweep[i][j]=n,onInput:()=>{preview(a);syncSweepInputs();}});});}
 if(a){for(let i=0;i<3;i++)for(let j=0;j<3;j++)inp(752+i*248+j*39,518,37,25,null,['X','Y','Z'][i]+' sweep '+['start','step','stop'][j],{get:()=>data.sweep[i][j],set:v=>data.sweep[i][j]=v,onInput:()=>{preview(a);syncSweepInputs();},font:10});}
-let y=a?370:382,h=a?31:34,step=a?38:44;
+const y=a?370:382,h=a?31:34;
 div(627,y-3,435,a?117:145,'panel-cover');
-btn(630,y,186,h,'Save Focus','secondary',()=>{record('Saved focus '+(data.focus+1));toast('Focus settings saved in demo session.');});
-btn(630,y+step,186,h,armed?'✓ Enabled':'▶ Enable Stimulation','green',()=>{if(!checkEvkDepth())return;armed=true;record('Enabled simulated stimulation');render();toast('Simulation enabled. No hardware connected.');},warning||running);
-btn(630,y+2*step,186,h,'■ Stop','danger',()=>{stopRun();record('Stop');render();toast('Demo stimulation stopped.');});
-['Stores the selected coordinates.',warning?'System check required before enabling.':'Arms output using the current focus.','Immediately halts active stimulation.'].forEach((t,i)=>{const d=div(830,y+i*step,228,h,'note',t);d.style.cssText+=';font-size:12px;padding-left:12px';});
+btn(630,y,186,h,'Save Focus','secondary',()=>{record('Saved focus '+(data.focus+1));toast('Focus settings saved in demo session.');},running);
+const hint=div(630,y+h+7,410,26,'note protocol-hint','Start Protocol uses the current focus.');
+hint.style.fontSize='12px';
 preview(a);}
 function syncSweepInputs(){for(const e of controls.querySelectorAll('input')){if(e===document.activeElement)continue;const m=(e.getAttribute('aria-label')||'').match(/^([XYZ]) (?:sweep )?(start|step|stop)$/);if(m)e.value=data.sweep['XYZ'.indexOf(m[1])][['start','step','stop'].indexOf(m[2])];}}
 function preview(a){const g=art.querySelector(a?'#focal-control':'#focal-location');if(!g)return;const cx=a?1227:1223,cy=a?385:406;for(const e of g.querySelectorAll('circle'))if(+e.getAttribute('cx')===cx&&+e.getAttribute('cy')===cy)e.setAttribute('visibility','hidden');
@@ -1206,7 +1202,13 @@ const maxVisible=12;const first=p.reps>maxVisible?Math.min(Math.max(0,cycle-1-Ma
 root.innerHTML='';const head=document.createElement('div');head.className='tl-head';head.innerHTML='<strong>'+state+'</strong><span>Cycle '+cycle+' / '+p.reps+'</span>';root.append(head);const summary=document.createElement('div');summary.className='tl-summary';for(const [name,v] of [['Total',total],['Elapsed',done],['Remaining',total-done]]){const box=document.createElement('div');const a=document.createElement('small');a.textContent=name;const b=document.createElement('strong');b.textContent=formatDuration(v);box.append(a,b);summary.append(box);}root.append(summary);
 const track=document.createElement('div');track.className='tl-track';track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(Math.round(frac*100)));track.setAttribute('aria-label','Protocol progress');for(let c=0;c<count;c++){const block=document.createElement('div');block.className='tl-cycle';for(const [i,n] of [p.baseline,p.stim,p.post].entries()){if(n<=0)continue;const seg=document.createElement('div');seg.style.flexGrow=String(n);seg.className='tl-segment phase-'+i;seg.title='Cycle '+(first+c+1)+' · '+['Baseline','Stimulation','Recovery'][i]+' · '+formatDuration(n);block.append(seg);}track.append(block);}if(timelineRun){const mark=document.createElement('div');mark.className='tl-marker';mark.style.left=(marker*100)+'%';track.append(mark);}root.append(track);const legend=document.createElement('div');legend.className='tl-legend';legend.innerHTML='<span><i class="phase-0"></i>Baseline</span><span><i class="phase-1"></i>Stimulation</span><span><i class="phase-2"></i>Recovery</span><span>'+Math.round(frac*100)+'%</span>';root.append(legend);}
 function protocol(a){const dy=a?15:0;['baseline','stim','post','reps'].forEach((k,i)=>inp(812,599+i*33+dy,105,31,k,['Baseline time (min)','Stimulation time (min)','Post-stimulation time (min)','Repetitions'][i],{min:i===3?1:0,step:i===3?'1':'any',readOnly:running}));div(974,596+dy,407,162,'panel-cover');const tl=div(981,600+dy,394,111,'protocol-timeline');drawTimeline();
-btn(981,723+dy,136,32,'▶ Start Protocol','green',startProtocol,warning||running);btn(1123,723+dy,119,32,paused?'▶ Resume':'Ⅱ Pause','neutral',()=>{if(running){paused=!paused;record(paused?'Pause':'Resume');render();}},!running);btn(1248,723+dy,127,32,'■ End Session','danger',()=>{stopRun();record('End session');render();exportSession();});if(a){div(631,790+dy,740,28,'status-message',warning?'System check required before stimulation can start.':running?'Protocol in progress.':'System ready — demo only.');}}
+const runY=723+dy;
+btn(981,runY,116,32,'▶ Start Protocol','green',startProtocol,warning||running,'Run baseline, stimulation and recovery using the current focus.');
+btn(1102,runY,76,32,paused?'▶ Resume':'Ⅱ Pause','neutral',()=>{if(running){paused=!paused;record(paused?'Pause':'Resume');render();}},!running);
+btn(1183,runY,98,32,'■ Stop Protocol','danger',()=>{stopRun();record('Stop protocol');render();toast('Demo protocol stopped.');},!running);
+btn(1286,runY,89,32,'End & Export','neutral',()=>{stopRun();record('End session');render();exportSession();},false,'End the session and download its log.');
+div(981,755+dy,394,18,'note protocol-hint','Runs baseline, stimulation and recovery.');
+if(a){div(631,790+dy,740,28,'status-message',warning?'System check required before stimulation can start.':running?'Protocol in progress.':'System ready — demo only.');}}
 function demoPlaybackRate(stim){return stim>0?Math.min(1,stim/5):1;}
 
 function protocolTickMinutes(){
@@ -1225,7 +1227,7 @@ function protocolTickMinutes(){
   }
   return Math.min(.1*playbackRate,trainSlice,nextBoundary,total-elapsed);
 }
-function startProtocol(){if(warning||running||!checkEvkDepth())return;const plan=timelinePlan();const total=plan.total;if(total<=0){toast('Set a positive protocol duration.');return;}running=true;armed=true;paused=false;elapsed=0;phase=plan.baseline>0?0:plan.stim>0?1:2;activeSettings=structuredClone(data);activeCalc={...calcCurrent(),demoRise:currentTemperature()};resetMonitor(plan.stim);timelineRun={plan,total,elapsed:0,status:'Running',playbackRate:demoPlaybackRate(plan.stim)};record('Start demo protocol');render();timer=setInterval(()=>{if(paused)return;const dt=protocolTickMinutes();advanceMonitor(dt);elapsed+=dt;const cycle=plan.baseline+plan.stim+plan.post;if(elapsed>=total-1e-8){stopRun();record('Demo protocol complete');render();toast('Demo protocol completed.');return;}const pos=(elapsed+1e-8)%cycle,next=pos<plan.baseline?0:pos<plan.baseline+plan.stim?1:2;if(next!==phase){phase=next;render();}else {drawMonitoring();drawTimeline();}updateFooter();},100);}
+function startProtocol(){if(warning||running||!checkEvkDepth())return;const plan=timelinePlan();const total=plan.total;if(total<=0){toast('Set a positive protocol duration.');return;}running=true;paused=false;elapsed=0;phase=plan.baseline>0?0:plan.stim>0?1:2;activeSettings=structuredClone(data);activeCalc={...calcCurrent(),demoRise:currentTemperature()};resetMonitor(plan.stim);timelineRun={plan,total,elapsed:0,status:'Running',playbackRate:demoPlaybackRate(plan.stim)};record('Start demo protocol');render();timer=setInterval(()=>{if(paused)return;const dt=protocolTickMinutes();advanceMonitor(dt);elapsed+=dt;const cycle=plan.baseline+plan.stim+plan.post;if(elapsed>=total-1e-8){stopRun();record('Demo protocol complete');render();toast('Demo protocol completed.');return;}const pos=(elapsed+1e-8)%cycle,next=pos<plan.baseline?0:pos<plan.baseline+plan.stim?1:2;if(next!==phase){phase=next;render();}else {drawMonitoring();drawTimeline();}updateFooter();},100);}
 function exportSession(){const blob=new Blob([JSON.stringify({demo:true,notice:'Temperature rise, device readings and waveform are simulated; no hardware or safety enforcement',session,settings:mode==='basic'?basicSettings():data,calculated:{...calcCurrent(),demoRise:currentTemperature()},runSettings:activeSettings,runCalculated:activeCalc,simulatedTemperatureSamples:monitor.samples,events},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='liminal-demo-session.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Demo session exported.');}
 $('#reset').onclick=()=>{if(mode==='login'){render();return;}stopRun();data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;warning=mode==='advanced';dirty=false;lastEstimate=335;render();toast('Demo reset.');};render();
 
