@@ -222,7 +222,6 @@ body:has(#basic-shell:not([hidden])) .demo-bar { position: static; }
 .basic-progress label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25em .6em; color: #504c50; font-size: .88em; }
 .basic-progress label span { font-variant-numeric: tabular-nums; }
 .basic-progress progress { display: block; width: 100%; height: .45em; accent-color: var(--red); }
-.basic-monitoring .basic-chart-window { color: #625e61; font-size: .8em; }
 .basic-run-state { display: block; min-height: 1.35em; margin-top: .55em; font-size: .88em; color: #504c50; }
 .basic-focus { display: flex; flex-direction: column; }
 .basic-focus svg {
@@ -619,19 +618,108 @@ function currentTemperature(){return demoTemperature(data,mode==='advanced'&&dat
 function resetMonitor(total=null){const started=total!==null;monitor={samples:started&&activeCalc?.demoRise!==null&&activeCalc?.demoRise!==undefined?[[0,0]]:[],started,total:started?Math.max(0,total):0,t:0,temp:0,wavePhase:0,cycle:-1};}
 function advanceMonitor(dt){monitor.wavePhase=(monitor.wavePhase+dt*9)%(2*Math.PI);const p=timelineRun?.plan;if(!p||p.stim<=0)return;const end=elapsed+dt;const previous=monitor.t;monitor.t=Math.min(p.stim,end);if(monitor.t<=previous+1e-10)return;if(activeCalc?.demoRise===null||activeCalc?.demoRise===undefined)return;const ramp=3*timelineRun.playbackRate;monitor.temp=activeCalc.demoRise*Math.min(1,monitor.t/ramp);monitor.samples.push([monitor.t,monitor.temp]);if(monitor.samples.length>1600)monitor.samples=monitor.samples.filter((_,i,a)=>i===0||i===a.length-1||i%2===0);}
 function sonicationPanel(a){mountSonicationPanel(div(10,a?879:789,1385,220,'sonication-panel'));}
-function mountSonicationPanel(el){el.innerHTML='<header><strong>Sonication Monitoring</strong><span>Programmed acoustic output · simulation</span><span class="sonication-state"></span></header><div class="sonication-body"><section class="sonication-pattern"><div class="sonication-subhead"><strong>Acoustic pressure envelope</strong><span>Anatomical target · slow-motion pulse preview</span></div><svg class="pulse-pattern" viewBox="0 0 760 125" role="img" aria-label="Estimated target pressure envelope with pulse on-time and off-time"></svg><div class="pulse-timing"><span>Pulse duration <b data-son="onTime"></b></span><span>Time between pulses <b data-son="offTime"></b></span><span>Period <b data-son="period"></b></span></div></section><section class="sonication-metrics"><article><div class="sonication-metric-label">Achieved pressure on anatomical target</div><div class="sonication-metric-value"><strong data-son="pressure"></strong><small>MPa</small></div><div class="sonication-metric-note">Model estimate · not measured</div><div class="sonication-metric-note" data-son="tissue"></div><div class="sonication-metric-note" data-son="water"></div></article><article><div class="sonication-metric-label">Duty cycle</div><div class="sonication-metric-value"><strong data-son="duty"></strong><small>%</small></div><div class="sonication-duty-track"><i></i></div><div class="sonication-metric-note" data-son="prf"></div></article></section></div>';drawSonication();}
-function sonicationState(d,plan,time,phaseValue,isRunning,isPaused){const active=isRunning&&!isPaused&&phaseValue===1&&d.sd>0&&d.duty>0&&d.prf>0;return {active,state:isPaused?'Paused':!isRunning?'Pattern preview':phaseValue===0?'Baseline':phaseValue===2?'Recovery':active?'Stimulation phase':'No acoustic output'};}
-function pulsePlaybackFraction(plan,time,phaseValue,isRunning,rate){if(!isRunning||!plan||plan.stim<=0)return 0;return Math.max(0,Math.min(1,time/(3*(rate||1))));}
-function drawSonication(){const basic=mode==='basic';const root=basic?$('#basic-shell .sonication-panel'):controls.querySelector('.sonication-panel');if(!root)return;const d=running&&activeSettings?activeSettings:basic?basicSettings():data,c=running&&activeCalc?activeCalc:calcCurrent();const p=sonicationState(d,timelineRun?.plan,elapsed,basic&&running?1:phase,running,paused);const set=(k,v)=>root.querySelector('[data-son="'+k+'"]').textContent=v;const dc=Math.max(0,Math.min(100,d.duty)),period=d.prf>0?1/d.prf:0,amp=c.pt===null?null:Math.max(0,c.pt/1000);const timeText=ms=>ms<1?Number((ms*1000).toFixed(2))+' µs':Number(ms.toFixed(3))+' ms';
-set('pressure',amp===null?'—':amp.toFixed(2));set('tissue',d.tissue+(d.tissueCustomized?' · modified':''));set('water',c.p===null?'':'Water-equivalent requirement: '+(c.p/1000).toFixed(2)+' MPa');set('duty',String(dc));set('prf','PRF '+d.prf+' kHz');set('onTime',period>0?timeText(period*dc/100):'—');set('offTime',period>0?timeText(period*(1-dc/100)):'—');set('period',period>0?timeText(period):'—');root.querySelector('.sonication-duty-track i').style.width=dc+'%';const status=root.querySelector('.sonication-state');status.textContent=p.state;status.dataset.state=p.active?'active':paused?'paused':'idle';
-const svg=root.querySelector('.pulse-pattern');const key=[dc,period,amp].join('|');const x0=57,w=681,y0=94,n=4,step=w/n;
-if(svg.dataset.patternKey!==key){svg.dataset.patternKey=key;svg.replaceChildren();const top=37;for(let i=0;i<=n;i++){const x=x0+i*step;svg.append(svgNode('line',{x1:x,x2:x,y1:30,y2:y0,stroke:'#e8e8ed','stroke-width':.8}),svgNode('text',{x,y:111,'font-size':10,fill:'#777780','text-anchor':i===n?'end':'middle'},period>0?(i*period).toFixed(2)+(i===n?' ms':''):'—'));}svg.append(svgNode('line',{x1:x0,x2:x0+w,y1:y0,y2:y0,stroke:'#d6d6dc'}),svgNode('text',{x:47,y:y0+3,'font-size':10,fill:'#686870','text-anchor':'end'},'0'),svgNode('text',{x:8,y:12,'font-size':10,fill:'#686870'},'MPa'));
-if(amp!==null&&amp>0){svg.append(svgNode('line',{x1:x0,x2:x0+w,y1:top,y2:top,stroke:'#96969e','stroke-dasharray':'3 4','stroke-width':.8}),svgNode('text',{x:47,y:top+3,'font-size':11,fill:'#424245','font-weight':600,'text-anchor':'end'},amp.toFixed(2)));}
-if(amp!==null&&period>0){const defs=svgNode('defs');const clip=svgNode('clipPath',{id:'sonicationProgressClip',clipPathUnits:'userSpaceOnUse'});clip.append(svgNode('rect',{'data-progress-clip':'1',x:x0,y:30,width:0,height:70}));defs.append(clip);svg.append(defs);const red=svgNode('g',{'clip-path':'url(#sonicationProgressClip)'});red.append(svgNode('rect',{x:x0,y:30,width:w,height:y0-30,fill:'#6a1b1a',opacity:.10}));const planned=svgNode('g');for(let i=0;i<n;i++){const x=x0+i*step,end=x+step*dc/100;if(dc>0&&amp>0){const path='M'+x+' '+y0+' V'+top+' H'+end+' V'+y0;planned.append(svgNode('rect',{x,y:top,width:end-x,height:y0-top,fill:'#f0f0f2'}),svgNode('path',{d:path,fill:'none',stroke:'#9d9da5','stroke-width':1.8,'stroke-linejoin':'round'}));red.append(svgNode('rect',{x,y:top,width:end-x,height:y0-top,fill:'#6a1b1a',opacity:.9}),svgNode('path',{d:path,fill:'none',stroke:'#6a1b1a','stroke-width':2,'stroke-linejoin':'round'}));}}svg.append(planned,red);
-const end=x0+step*dc/100;const label=(a,b,txt)=>{if(b-a<.5)return;const mid=(a+b)/2;svg.append(svgNode('path',{d:'M'+a+' 28 V18 H'+b+' V28',stroke:'#96969e',fill:'none','stroke-width':.8}),svgNode('text',{x:mid,y:21.5,'text-anchor':'middle','font-size':10,'font-weight':600,fill:'#626268',stroke:'#fff','stroke-width':5,'stroke-linejoin':'round','paint-order':'stroke fill'},txt));};label(x0,end,timeText(period*dc/100));label(end,x0+step,timeText(period*(1-dc/100)));}
-else svg.append(svgNode('text',{x:x0+w/2,y:55,'text-anchor':'middle','font-size':12,fill:'#686870'},'Target pressure estimate unavailable'));}
-const clip=svg.querySelector('[data-progress-clip]');if(clip){const f=basic?(d.sd>0?Math.min(1,basicElapsedSeconds(d.sd)/Math.min(BASIC_CHART_MAX_SECONDS,d.sd)):0):pulsePlaybackFraction(timelineRun?.plan,elapsed,phase,running,timelineRun?.playbackRate);clip.setAttribute('width',(w*f).toFixed(2));}
+function mountSonicationPanel(el){el.innerHTML='<header><strong>Sonication Monitoring</strong><span>Programmed acoustic output · simulation</span><span class="sonication-state"></span></header><div class="sonication-body"><section class="sonication-pattern"><div class="sonication-subhead"><strong>Acoustic pressure envelope</strong><span data-son="chartWindow"></span></div><svg class="pulse-pattern" viewBox="0 0 760 125" role="img" aria-label="Sonication timeline with representative pulses"></svg><div class="pulse-timing"><span>Pulse duration <b data-son="onTime"></b></span><span>Time between pulses <b data-son="offTime"></b></span><span>Period <b data-son="period"></b></span></div></section><section class="sonication-metrics"><article><div class="sonication-metric-label">Achieved pressure on anatomical target</div><div class="sonication-metric-value"><strong data-son="pressure"></strong><small>MPa</small></div><div class="sonication-metric-note">Model estimate · not measured</div><div class="sonication-metric-note" data-son="tissue"></div><div class="sonication-metric-note" data-son="water"></div></article><article><div class="sonication-metric-label">Duty cycle</div><div class="sonication-metric-value"><strong data-son="duty"></strong><small>%</small></div><div class="sonication-duty-track"><i></i></div><div class="sonication-metric-note" data-son="prf"></div></article></section></div>';drawSonication();}
+
+function protocolSonicationSeconds(settings){
+  const plan=timelineRun?.plan;
+  if(!running||phase!==1||!plan||settings.sd<=0)return null;
+  const cycle=plan.baseline+plan.stim+plan.post;
+  const seconds=Math.max(0,((elapsed+1e-8)%cycle-plan.baseline)*60);
+  return seconds%(settings.sd+settings.isi);
 }
+
+function drawSonication(){
+  const basic=mode==='basic';
+  const root=basic?$('#basic-shell .sonication-panel'):controls.querySelector('.sonication-panel');
+  if(!root)return;
+  const settings=running&&activeSettings?activeSettings:basic?basicSettings():data;
+  const calc=running&&activeCalc?activeCalc:calcCurrent();
+  const elapsedInTrain=basic?basicElapsedSeconds(settings.sd):protocolSonicationSeconds(settings);
+  const windowSeconds=Math.min(settings.sd,SONICATION_CHART_MAX_SECONDS);
+  const duty=Math.max(0,Math.min(100,settings.duty));
+  const periodMs=settings.prf>0?1/settings.prf:0;
+  const amplitude=calc.pt===null?null:Math.max(0,calc.pt/1000);
+  const active=running&&!paused&&elapsedInTrain!==null
+    &&elapsedInTrain<settings.sd&&duty>0&&periodMs>0;
+  const set=(key,value)=>{root.querySelector('[data-son="'+key+'"]').textContent=value;};
+  const timeText=ms=>ms<1?Number((ms*1000).toFixed(2))+' µs':Number(ms.toFixed(3))+' ms';
+
+  set('pressure',amplitude===null?'—':amplitude.toFixed(2));
+  set('tissue',settings.tissue+(settings.tissueCustomized?' · modified':''));
+  set('water',calc.p===null?'':'Water-equivalent requirement: '+(calc.p/1000).toFixed(2)+' MPa');
+  set('duty',String(duty));
+  set('prf','PRF '+settings.prf+' kHz');
+  set('onTime',periodMs>0?timeText(periodMs*duty/100):'—');
+  set('offTime',periodMs>0?timeText(periodMs*(1-duty/100)):'—');
+  set('period',periodMs>0?timeText(periodMs):'—');
+  set('chartWindow',windowSeconds<=0?'Set a sonication duration':
+    'Schematic pulses · '+(settings.sd>windowSeconds?'first ':'')+fmt(windowSeconds,6)+' s');
+  root.querySelector('.sonication-duty-track i').style.width=duty+'%';
+
+  const status=root.querySelector('.sonication-state');
+  status.textContent=paused?'Paused':!running?'Pattern preview':!basic&&phase===0?'Baseline':
+    !basic&&phase===2?'Recovery':active?'Stimulation phase':
+    elapsedInTrain!==null&&elapsedInTrain>=settings.sd?'Between sonications':'No acoustic output';
+  status.dataset.state=active?'active':paused?'paused':'idle';
+
+  const svg=root.querySelector('.pulse-pattern');
+  const key=[duty,periodMs>0,amplitude,windowSeconds].join('|');
+  if(svg.dataset.patternKey!==key){
+    svg.dataset.patternKey=key;
+    drawSonicationTimeline(svg,windowSeconds,duty,periodMs>0,amplitude);
+  }
+  const clip=svg.querySelector('[data-progress-clip]');
+  if(clip){
+    const fraction=windowSeconds>0?Math.min(1,(elapsedInTrain??0)/windowSeconds):0;
+    clip.setAttribute('width',(SONICATION_PLOT_WIDTH*fraction).toFixed(2));
+  }
+}
+
+const SONICATION_PLOT_WIDTH=681;
+
+function drawSonicationTimeline(svg,seconds,duty,hasPulses,amplitude){
+  svg.replaceChildren();
+  const x0=57, width=SONICATION_PLOT_WIDTH, top=30, bottom=94, pulseTop=37;
+  const xEnd=x0+width;
+  for(let i=0;i<=4;i++){
+    const x=x0+i*width/4;
+    const label=seconds>0?fmt(i*seconds/4,5)+(i===4?' s':''):'';
+    svg.append(svgNode('line',{x1:x,x2:x,y1:top,y2:bottom,stroke:'#e8e8ed','stroke-width':.8}),
+      svgNode('text',{x,y:111,'font-size':11,fill:'#777780','text-anchor':i===4?'end':'middle'},label));
+  }
+  svg.append(svgNode('line',{x1:x0,x2:xEnd,y1:bottom,y2:bottom,stroke:'#d6d6dc'}),
+    svgNode('text',{x:47,y:bottom+3,'font-size':10,fill:'#686870','text-anchor':'end'},amplitude===null?'Off':'0'));
+  if(amplitude!==null){
+    svg.append(svgNode('text',{x:8,y:12,'font-size':10,fill:'#686870'},'MPa'));
+  }
+  if(seconds<=0||!hasPulses||duty<=0||amplitude===0)return;
+
+  const guide=svgNode('line',{x1:x0,x2:xEnd,y1:pulseTop,y2:pulseTop,stroke:'#96969e','stroke-dasharray':'3 4','stroke-width':.8});
+  const peak=svgNode('text',{x:47,y:pulseTop+3,'font-size':11,fill:'#424245','font-weight':600,'text-anchor':'end'},amplitude===null?'On':amplitude.toFixed(2));
+  svg.append(guide,peak);
+
+  const defs=svgNode('defs');
+  const clip=svgNode('clipPath',{id:'sonicationProgressClip',clipPathUnits:'userSpaceOnUse'});
+  clip.append(svgNode('rect',{'data-progress-clip':'1',x:x0,y:top,width:0,height:bottom-top}));
+  defs.append(clip);
+  const planned=svgNode('g');
+  const red=svgNode('g',{'clip-path':'url(#sonicationProgressClip)'});
+  red.append(svgNode('rect',{x:x0,y:top,width,height:bottom-top,fill:'#6a1b1a',opacity:.10}));
+
+  // Illustrate duty cycle with representative pulses. The timing readouts retain the actual PRF.
+  const cycleSeconds=Math.min(seconds,1/REPRESENTATIVE_CYCLES_PER_SECOND);
+  const count=Math.ceil(seconds/cycleSeconds-1e-9);
+  const step=width*(cycleSeconds/seconds);
+  for(let i=0;i<count;i++){
+    const x=x0+i*step;
+    const pulseWidth=Math.min(xEnd-x,step*duty/100);
+    const rect={x,y:pulseTop,width:pulseWidth,height:bottom-pulseTop,'data-representative-pulse':'1'};
+    planned.append(svgNode('rect',{...rect,fill:'#c8c8cf'}));
+    red.append(svgNode('rect',{...rect,fill:'#6a1b1a'}));
+  }
+  svg.append(defs,planned,red);
+}
+
 function drawMonitoring(){drawSonication();drawThermal();drawTargetTrend();}
 function drawTargetTrend(){const root=controls.querySelector('.thermal-panel');const svg=root?.querySelector('.target-trend svg');if(!svg)return;svg.replaceChildren();const t=thermalValues();const max=Math.max(1.2,Math.ceil(t.targetLimit*11)/10);const duration=monitor.started?monitor.total:Math.max(0,data.stim);const x=v=>35+250*v/(duration||1),y=v=>76-60*v/max;for(let i=0;i<=3;i++){const v=max*i/3;svg.append(svgNode('line',{x1:35,x2:285,y1:y(v),y2:y(v),stroke:'#e8e8ed'}),svgNode('text',{x:30,y:y(v)+3,'text-anchor':'end','font-size':9,fill:'#777780'},v.toFixed(1)));}svg.append(svgNode('line',{x1:35,x2:285,y1:y(t.targetLimit),y2:y(t.targetLimit),stroke:'#b66b29','stroke-dasharray':'4 3'}),svgNode('text',{x:284,y:Math.max(9,y(t.targetLimit)-4),'text-anchor':'end','font-size':9,fill:'#9a4a08'},'Limit '+t.targetLimit.toFixed(2)+' °C'));if(monitor.samples.length){const path=monitor.samples.map(([a,b],i)=>(i?'L':'M')+x(a).toFixed(2)+' '+y(b).toFixed(2)).join(' ');const last=monitor.samples[monitor.samples.length-1];svg.append(svgNode('path',{d:path+' L'+x(last[0])+' 76 L35 76 Z',fill:'#6a1b1a',opacity:.07}),svgNode('path',{d:path,stroke:'#6a1b1a','stroke-width':2,'stroke-linejoin':'round',fill:'none'}),svgNode('circle',{cx:x(last[0]),cy:y(last[1]),r:3,fill:'#6a1b1a',stroke:'#fff','stroke-width':1}));}svg.append(svgNode('text',{x:35,y:91,'font-size':9,fill:'#777780'},'0'),svgNode('text',{x:285,y:91,'font-size':9,fill:'#777780','text-anchor':'end'},duration+' min'));}
 function thermalValues(){const deviceLimit=data.deviceUnit==='°F'?(data.device-32)/1.8:data.device;const targetLimit=data.targetUnit.startsWith('°F')?data.target/1.8:data.target;const has=monitor.started;const device=32+2.2*Math.min(1,Math.max(0,monitor.t/Math.max(.001,Math.min(1,monitor.total/3))));const target=has?(monitor.samples.length?monitor.temp:null):currentTemperature();return {deviceLimit,targetLimit,has,device,target};}
@@ -725,7 +813,8 @@ function basicSettings(){
   };
 }
 
-const BASIC_CHART_MAX_SECONDS=10;
+const SONICATION_CHART_MAX_SECONDS=10;
+const REPRESENTATIVE_CYCLES_PER_SECOND=4;
 let basicStartedAt=0,basicElapsed=0,basicRunState='Ready to simulate';
 
 function basicElapsedSeconds(duration){
@@ -824,11 +913,7 @@ function renderBasic(){
     };
   }
   shell.querySelector('.basic-run').onclick=runBasic;
-  const sonication=shell.querySelector('.sonication-panel');
-  mountSonicationPanel(sonication);
-  const chartWindow=document.createElement('span');
-  chartWindow.className='basic-chart-window';
-  sonication.querySelector('.sonication-pattern').append(chartWindow);
+  mountSonicationPanel(shell.querySelector('.sonication-panel'));
   drawBasic();
 }
 
@@ -859,8 +944,6 @@ function drawBasic(){
   run.disabled=!running&&!!issue;
   run.classList.toggle('stopping',running);
   run.textContent=running?'■ Stop':'▶ Run single sonication · '+fmt(d.sd,8)+' s';
-  const chartDuration=Math.min(d.sd,BASIC_CHART_MAX_SECONDS);
-  set('.basic-chart-window',chartDuration>0?'Animation window: '+(d.sd>chartDuration?'first ':'')+fmt(chartDuration,8)+' s':'');
   updateBasicClock(d.sd);
   set('.basic-focus-label',Number.isFinite(depth)&&depth>0?'X 0 · Y 0 · Z '+fmt(depth,6)+' mm':'Enter a target depth');
   drawBasicFocus(shell.querySelector('.basic-focus svg'),depth,!!depthIssue);
