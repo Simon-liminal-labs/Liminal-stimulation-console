@@ -307,6 +307,49 @@ body:has(#basic-shell:not([hidden])) .demo-bar { position: static; }
 .compact-console .pulse-pattern text { font-size: 17px; }
 body:has(.compact-console) .demo-bar { position: static; }
 body:has(.compact-console) .app-padding { padding-bottom: 0; }
+/* One shared console frame and navigation in all three modes. */
+html{scrollbar-gutter:stable}
+body:has(#basic-shell:not([hidden])) .app-padding{padding-bottom:34px}
+body:has(#basic-shell:not([hidden])) .demo-bar{position:fixed}
+#basic-shell{--basic-font:13px;--basic-gap:14px;--basic-gutter:20px;max-width:none;transform-origin:top left;margin-inline:auto;min-width:0}
+.console-header{display:grid;grid-template-columns:190px 330px minmax(0,1fr) 189px;align-items:center;gap:14px;padding:0 23px 0 38px;min-height:64px;height:64px;width:100%;background:#fff;border-bottom:1px solid #e8e5e8;color:#1d1d1f;pointer-events:auto;font-size:13px}
+.console-header .console-brand{display:block;width:178px;height:40px}
+.console-header h1{font-size:19px;font-weight:600;letter-spacing:-.25px;text-align:center;margin:0;white-space:nowrap;line-height:1.2}
+.console-nav{display:flex;align-items:stretch;width:100%;height:34px;gap:2px;padding:3px;background:#eaeaec;border-radius:10px}
+.console-nav button{flex:1;min-width:0;font:500 13px inherit;font-size:13px;font-weight:500;line-height:1;background:transparent;color:#626268;border:0;border-radius:7px;white-space:nowrap}
+.console-nav button.active{background:#fff;color:#6a1b1a;font-weight:600;box-shadow:0 1px 3px #00000014,0 0 0 .5px #0000000c}
+.console-header .session-select{width:100%;min-width:0;height:34px;border:1px solid #c9c9d0;border-radius:7px;background:#fff;color:#1d1d1f;font-size:12px;padding:0 8px;text-align:center}
+.basic-grid{grid-template-columns:minmax(0,584fr) minmax(0,788fr);padding:20px var(--basic-gutter) 14px;align-content:start}
+.basic-focus svg{height:auto;min-height:180px;aspect-ratio:600 / 245;flex:1 0 auto}
+.basic-card,.basic-board{border-radius:16px;border-color:#e4e4e8}
+.basic-card h2{font-size:18px;font-weight:600}
+.basic-board small,.basic-focus small,.basic-thermal small{font-size:12px}
+.basic-field,.basic-header select,.basic-board select{border-color:#c9c9d0;border-radius:7px}
+.basic-monitoring .sonication-panel header>strong{font-size:19px}
+.basic-monitoring .sonication-panel header>span{font-size:12px}
+@media(min-width:981px){
+#basic-shell .basic-grid{grid-template-columns:minmax(0,584fr) minmax(0,788fr)}
+#basic-shell .basic-monitoring{grid-template-columns:minmax(0,3.2fr) minmax(0,1fr)}
+#basic-shell .basic-thermal{grid-template-columns:1fr}
+}
+@media(max-width:980px){
+#basic-shell{--basic-font:14px;--basic-gap:12px;--basic-gutter:12px;width:100%;zoom:1}
+body:has(#basic-shell:not([hidden])) .app-padding,body:has(.compact-console) .app-padding{padding-bottom:0}
+body:has(#basic-shell:not([hidden])) .demo-bar{position:static}
+.console-header{grid-template-columns:minmax(0,175px) minmax(0,330px) minmax(0,1fr);height:auto;min-height:64px;padding:12px;gap:10px}
+.console-header .console-brand{width:150px;height:34px}
+.console-header h1{grid-row:2;grid-column:1/-1;text-align:left;font-size:17px}
+.console-header .session-select{grid-column:3;grid-row:1}
+.basic-grid{padding:12px}
+.compact-content{padding:12px}
+}
+@media(max-width:600px){
+.console-header{grid-template-columns:minmax(0,1fr) minmax(0,140px)}
+.console-header .console-brand{grid-column:1;grid-row:1}
+.console-header .session-select{grid-column:2;grid-row:1}
+.console-nav{grid-column:1/-1;grid-row:2}
+.console-header h1{grid-row:3;grid-column:1/-1}
+}
 </style></head><body><main class="app-padding"><div id="basic-shell" hidden></div><div id="viewport"><div id="stage"><div id="art" aria-hidden="true"></div><div id="controls"></div></div></div></main><footer class="demo-bar"><strong>DESIGN PROTOTYPE</strong><span>Illustrative data · No hardware connection · Temperature values simulated; limits not enforced · Demo login only · no secure authentication</span><span id="state" role="status"></span><button id="reset">Reset demo</button></footer><div id="toast" class="toast" role="status"></div><template id="tpl-login"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1408" height="1056" viewBox="0 0 1408 1056" font-family="Verdana">
 <title>Liminal Labs — Stimulation Console Login</title>
 <defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#6A1B1A" flood-opacity=".12"/></filter><linearGradient id="bg" x2="0.85" y2="1"><stop stop-color="#FAF7F7"/><stop offset="1" stop-color="#F6F1F1"/></linearGradient></defs>
@@ -767,18 +810,21 @@ function inp(x,y,w,h,key,label,opts={}){const e=document.createElement('input');
 function select(x,y,w,h,key,label,options,change){const e=document.createElement('select');e.setAttribute('aria-label',label);for(const v of options){const o=document.createElement('option');o.textContent=v;o.value=v;e.append(o);}e.value=data[key];e.disabled=running;e.onchange=()=>{const old=data[key];data[key]=e.value;change?.(old,e.value);dirty=true;updateFooter();};return place(e,x,y,w,h,'select');}
 function seg(x,y,w,h,labels,active,click,disabled=false){const e=div(x,y,w,h,'seg');labels.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.className=i===active?'active':'';b.setAttribute('aria-pressed',String(i===active));b.disabled=disabled;b.onclick=()=>click(i);e.append(b);});return e;}
 const compactConsole=window.matchMedia('(max-width: 980px)');
+function consoleScale(){return Math.max(.15,Math.min(2.1,document.documentElement.clientWidth/1425));}
 function resize(){
-  if(mode==='basic')return;
-  if(mode!=='login'&&compactConsole.matches){
+  const shell=$('#basic-shell'),compact=compactConsole.matches;
+  if(mode==='basic'){
+    shell.style.width=compact?'100%':'1425px';
+    shell.style.zoom=compact?'1':String(consoleScale());
+    return;
+  }
+  if(mode!=='login'&&compact){
     viewport.style.width=viewport.style.height='';
     stage.style.width=stage.style.height=stage.style.transform='';
     return;
   }
-  const login=mode==='login', width=login?1408:1425;
-  const height=login?1056:mode==='advanced'?1410:1320;
-  let scale=Math.min(login?1:2.1,document.documentElement.clientWidth/width);
-  if(login)scale=Math.min(scale,(window.innerHeight-35)/height);
-  scale=Math.max(.15,scale);
+  const login=mode==='login',width=login?1408:1425,height=login?1056:mode==='advanced'?1410:1320;
+  let scale=login?Math.max(.15,Math.min(1,document.documentElement.clientWidth/width,(window.innerHeight-35)/height)):consoleScale();
   viewport.style.width=width*scale+'px';
   viewport.style.height=height*scale+'px';
   stage.style.width=width+'px';
@@ -786,7 +832,7 @@ function resize(){
   stage.style.transform='scale('+scale+')';
 }
 window.addEventListener('resize',resize);
-compactConsole.addEventListener('change',()=>{if(mode==='standard'||mode==='advanced')render();});
+compactConsole.addEventListener('change',()=>{if(mode==='standard'||mode==='advanced')render();else if(mode==='basic')resize();});
 function stopRun(){if(running&&mode==='basic'){basicElapsed=basicElapsedSeconds(activeSettings.sd);basicRunState='Sonication stopped';}if(running&&timelineRun){timelineRun.elapsed=Math.min(timelineRun.total,elapsed);timelineRun.status=timelineRun.elapsed>=timelineRun.total-1e-8?'Completed':'Stopped';}clearInterval(timer);timer=null;running=false;paused=false;phase=-1;elapsed=0;}
 function go(next){if(mode!==next&&running){stopRun();toast('Demo run stopped before switching mode.');}if(next==='advanced'&&!advancedSeen){warning=true;advancedSeen=true;}mode=next;render();}
 function updateFooter(){const state=mode==='login'?'UI preview only':warning?'Power supply warning · PS-104':running?(mode==='basic'?'Sonication running':paused?'Protocol paused':'Protocol running'):'System ready · demo';$('#state').textContent=(mode!=='login'&&!running&&!warning&&evkDepthError(mode==='basic'?data.foci[0][2]:selectedDepth())?'Depth exceeds the 1-chip EVK limit · select the 4-chip EVK':state)+(dirty&&mode!=='login'?' · settings changed':'');}
@@ -866,18 +912,22 @@ function basicElapsedSeconds(duration){
   return Math.min(duration,running?(performance.now()-basicStartedAt)/1000:basicElapsed);
 }
 
+function sharedConsoleHeader(){
+  const header=document.createElement('header');
+  header.className='console-header';
+  const brand=svgNode('svg',{viewBox:'0 0 202 45',role:'img','aria-label':'Liminal Labs',class:'console-brand'});
+  const logo=document.querySelector('#tpl-advanced').content.querySelector('#vector-logo')?.cloneNode(true);
+  if(logo){logo.removeAttribute('id');logo.setAttribute('transform','translate(0 1) scale(.0835)');brand.append(logo);}
+  const nav=document.createElement('nav');nav.className='console-nav';nav.setAttribute('aria-label','Console mode');
+  for(const name of ['basic','standard','advanced']){
+    const b=document.createElement('button');b.type='button';b.textContent=name[0].toUpperCase()+name.slice(1);b.dataset.mode=name;b.classList.toggle('active',mode===name);b.setAttribute('aria-pressed',String(mode===name));if(mode===name)b.setAttribute('aria-current','page');b.onclick=()=>go(name);nav.append(b);
+  }
+  const title=document.createElement('h1');title.textContent='Stimulation Console';
+  header.append(brand,nav,title,sessionMenu());return header;
+}
 function renderBasic(){
   const shell=$('#basic-shell');
   shell.innerHTML=`
-    <header class="basic-header">
-      <svg class="basic-brand" viewBox="0 0 202 45" role="img" aria-label="Liminal Labs"></svg>
-      <nav class="basic-nav" aria-label="Console mode">
-        <button type="button" class="active" aria-current="page">Basic</button>
-        <button type="button" data-mode="standard">Standard</button>
-        <button type="button" data-mode="advanced">Advanced</button>
-      </nav>
-      <h1>Stimulation Console</h1>
-    </header>
     <div class="basic-grid">
       <section class="basic-board" aria-label="Hardware selection">
         <strong class="basic-system"></strong>
@@ -922,13 +972,7 @@ function renderBasic(){
         </section>
       </div>
     </div>`;
-  const logo=document.querySelector('#tpl-advanced').content.querySelector('#vector-logo')?.cloneNode(true);
-  if(logo){
-    logo.setAttribute('transform','translate(0 1) scale(.0835)');
-    shell.querySelector('.basic-brand').append(logo);
-  }
-  shell.querySelector('.basic-header').append(sessionMenu());
-  for(const button of shell.querySelectorAll('[data-mode]'))button.onclick=()=>go(button.dataset.mode);
+  shell.prepend(sharedConsoleHeader());
   bindBoardSelector($('#basic-evk'),()=>{
     basicElapsed=0;
     basicRunState='Ready to simulate';
@@ -1087,20 +1131,8 @@ function updateCompactFocus(advanced,plot,label){
 function reflowConsole(advanced){
   const original=[...controls.children];
   const inSection=id=>original.filter(node=>node.dataset.section===id);
-  const header=document.createElement('header');
-  header.className='basic-header';
-  const logo=art.querySelector('#vector-logo')?.cloneNode(true);
-  if(logo){
-    logo.removeAttribute('id');
-    logo.setAttribute('transform','translate(0 1) scale(.0835)');
-    const brand=svgNode('svg',{viewBox:'0 0 202 45',role:'img','aria-label':'Liminal Labs',class:'basic-brand'});
-    brand.append(logo);
-    header.append(brand);
-  }
-  for(const node of inSection('header'))moveCompactControl(node,header);
-  const title=document.createElement('h1');
-  title.textContent='Stimulation Console · '+(advanced?'Advanced':'Standard');
-  header.append(title);
+  const header=inSection('header').find(node=>node.classList.contains('console-header'))||sharedConsoleHeader();
+  for(const property of ['left','top','width','height'])header.style.removeProperty(property);
   const content=document.createElement('div');
   content.className='compact-content';
   for(const node of inSection('system'))moveCompactControl(node,content);
@@ -1147,7 +1179,7 @@ function reflowConsole(advanced){
   updateCompactFocus(advanced,plot,label);
 }
 
-function render(){const basic=mode==='basic';const compact=!basic&&mode!=='login'&&compactConsole.matches;viewport.classList.toggle('compact-console',compact);$('#basic-shell').hidden=!basic;viewport.hidden=basic;if(basic){art.replaceChildren();controls.replaceChildren();renderBasic();updateFooter();return;}$('#basic-shell').replaceChildren();art.replaceChildren(document.querySelector('#tpl-'+mode).content.cloneNode(true));controls.replaceChildren();if(mode==='login'){polishLogin();login();}else {const a=mode==='advanced';const svg=art.querySelector('svg');const H=a?1410:1320;svg.setAttribute('viewBox','-10 0 1425 '+H);svg.setAttribute('width','1425');svg.setAttribute('height',H);art.querySelector('#monitoring').setAttribute('transform','translate(0 '+(a?354:264)+')');polishSvg(a);spaceSvg(a);art.querySelector('#monitoring').setAttribute('display','none');consoleScreen();sonicationPanel(a);thermalPanel(a);drawMonitoring();polishControls(a);if(compact)reflowConsole(a);}resize();updateFooter();}
+function render(){const basic=mode==='basic';const compact=!basic&&mode!=='login'&&compactConsole.matches;viewport.classList.toggle('compact-console',compact);$('#basic-shell').hidden=!basic;viewport.hidden=basic;if(basic){art.replaceChildren();controls.replaceChildren();renderBasic();resize();updateFooter();return;}$('#basic-shell').replaceChildren();art.replaceChildren(document.querySelector('#tpl-'+mode).content.cloneNode(true));controls.replaceChildren();if(mode==='login'){polishLogin();login();}else {const a=mode==='advanced';const svg=art.querySelector('svg');const H=a?1410:1320;svg.setAttribute('viewBox','-10 0 1425 '+H);svg.setAttribute('width','1425');svg.setAttribute('height',H);art.querySelector('#monitoring').setAttribute('transform','translate(0 '+(a?354:264)+')');polishSvg(a);spaceSvg(a);art.querySelector('#header').setAttribute('display','none');art.querySelector('#monitoring').setAttribute('display','none');consoleScreen();sonicationPanel(a);thermalPanel(a);drawMonitoring();polishControls(a);if(compact)reflowConsole(a);}resize();updateFooter();}
 function login(){const u=document.createElement('input'),p=document.createElement('input');u.type='text';u.placeholder='Username';u.autocomplete='off';u.setAttribute('aria-label','Username');p.type='password';p.placeholder='Password';p.autocomplete='off';p.setAttribute('aria-label','Password');place(u,486,555,539,55,'login-field');place(p,486,647,492,55,'login-field');const eye=btn(981,647,51,55,'Show','ghost',()=>{p.type=p.type==='password'?'text':'password';eye.setAttribute('aria-label',p.type==='password'?'Show password':'Hide password');});eye.setAttribute('aria-label','Show password');const sign=()=>{if(u.value==='liminal'&&p.value==='liminal'){user='liminal';p.value='';record('Demo sign in');go('basic');}else{toast('Incorrect username or password.');p.focus();p.select();}};btn(370,750,669,67,'Sign In','primary login-button',sign);[u,p].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')sign();}));}
 function status(){const root=div(10,84,1385,132,'system-band');root.innerHTML='<section class="system-card overview-card"><div class="system-card-title">System Status</div><div class="system-overview"><div><div class="overall-state"></div><div class="system-sub">Automatic health check of entire system</div></div><div class="code-area"><span>Status code</span><button type="button" class="system-code"></button><small class="code-hint"></small></div></div><button type="button" class="system-check"></button></section><section class="system-card hardware-card"><div class="system-card-title">Hardware Status</div><div class="hardware-grid"><div class="hardware-item"><span class="hardware-icon power-icon"></span><div><strong>Power Supply</strong><span class="power-state"></span></div></div><div class="hardware-item"><span class="hardware-icon verified-icon"></span><div><strong>Transducer</strong><span>Verified</span></div></div></div></section><section class="system-card config-card"><div class="config-head"><div class="system-card-title">Motherboard</div><span class="board-ready"><i></i>Ready</span></div><label>Selected hardware platform<select aria-label="Select mother board"></select></label></section>';
 const readyIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg>';const warnIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v9M12 18v.1"/></svg>';
@@ -1160,7 +1192,7 @@ function showStatusDetails(){const d=document.createElement('dialog');d.classNam
 function convertUnit(key,old,newV,isRise=false){if(old===newV)return;if(old.startsWith('°C')&&newV.startsWith('°F'))data[key]=+(data[key]*1.8+(isRise?0:32)).toFixed(2);else if(old.startsWith('°F')&&newV.startsWith('°C'))data[key]=+((data[key]-(isRise?0:32))/1.8).toFixed(2);render();}
 function pressureUnit(old,newV){if(old===newV)return;data.pressure=+(old==='kPa'?data.pressure/1000:data.pressure*1000).toFixed(4);render();}
 function sessionMenu(){const sess=document.createElement('select');sess.className='session-select';sess.setAttribute('aria-label','Session menu');for(const s of ['Session Demo','Simulate power supply warning','Clear demo warning','Export session','Reset demo','Sign out']){const o=document.createElement('option');o.value=s;o.textContent=s;sess.append(o);}sess.onchange=()=>{let v=sess.value;sess.value='Session Demo';if(v==='Simulate power supply warning'){warning=true;stopRun();record('Simulated warning');render();toast('PS-104 · simulated power supply warning.');}if(v==='Clear demo warning'){warning=false;render();}if(v==='Export session')exportSession();if(v==='Reset demo'){stopRun();data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;warning=mode==='advanced';render();toast('Demo reset.');}if(v==='Sign out'){stopRun();user='';advancedSeen=false;warning=false;data=structuredClone(initial);basicElapsed=0;basicRunState='Ready to simulate';activeCalc=null;activeSettings=null;resetMonitor();timelineRun=null;dirty=false;lastEstimate=335;events.length=0;go('login');}};return sess;}
-function consoleScreen(){const a=mode==='advanced';controlSection='header';seg(240,15,330,34,['Basic','Standard','Advanced'],a?2:1,i=>go(['basic','standard','advanced'][i]));place(sessionMenu(),1203,15,189,34,'select session-select');controlSection='system';status();
+function consoleScreen(){const a=mode==='advanced';controlSection='header';place(sharedConsoleHeader(),-10,0,1425,64,'console-header');controlSection='system';status();
 controlSection='settings';if(a){seg(303,211,266,27,['Pressure','Voltage'],data.control==='Voltage'?1:0,i=>{data.control=i?'Voltage':'Pressure';dirty=true;render();},running);inp(303,252,123,27,'pressure','Set pressure on anatomical target',{readOnly:data.control==='Voltage',get:()=>data.control==='Voltage'?'':data.pressure,min:0});select(465,252,104,27,'pressureUnit','Pressure unit',['kPa','MPa'],pressureUnit);inp(303,289,123,27,'voltage','Drive voltage',{readOnly:data.control==='Pressure',get:()=>data.control==='Pressure'?'':data.voltage,min:0});inp(303,351,123,27,'device','Device temperature limit',{min:0});select(465,351,104,27,'deviceUnit','Device temperature unit',['°C','°F'],(o,n)=>convertUnit('device',o,n));inp(303,388,123,27,'target','Target temperature rise limit',{min:0});select(465,388,104,27,'targetUnit','Target temperature rise unit',['°C rise','°F rise'],(o,n)=>convertUnit('target',o,n,true));div(49,503,360,29,'label-overlay','Temperature rise').style.cssText+=';background:#eadede;font-weight:bold;font-size:13px';}
 else{inp(303,217,122,31,'pressure','Set pressure on anatomical target',{min:0});select(465,217,104,31,'pressureUnit','Pressure unit',['kPa','MPa'],pressureUnit);div(34,299,260,23,'label-overlay','Device temperature limit').style.fontSize='13px';inp(308,293,126,31,'device','Device temperature limit',{min:0});select(469,293,106,31,'deviceUnit','Device temperature unit',['°C','°F'],(o,n)=>convertUnit('device',o,n));inp(308,330,126,31,'target','Target temperature rise limit',{min:0});select(469,330,106,31,'targetUnit','Target temperature rise unit',['°C rise','°F rise'],(o,n)=>convertUnit('target',o,n,true));div(48,475,355,32,'label-overlay','Temperature rise').style.cssText+=';background:#eadede;font-weight:bold;font-size:13px';}
 controlSection='focus';focusPanel(a);controlSection='ultrasound';ultrasound(a);controlSection='protocol';protocol(a);controlSection='';}
