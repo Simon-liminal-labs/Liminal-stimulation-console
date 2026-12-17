@@ -41,8 +41,11 @@ from this demo.
   explicit firmware arm/disarm and verified safety state before physical
   integration; do not connect its present run flow directly to an ultrasound IC.
 - Implement the Nordic adapter and actual calibration in a private repository.
-  The public mock controller explicitly refuses non-MockDevice starts; lift that
-  guard only after the actual hardware and safety contract has been reviewed.
+  The controller accepts any DeviceInterface implementation via
+  create_app(Controller(adapter)). Implement check_ready() to verify firmware
+  readiness and interlocks before and after configuration. The default fails
+  closed. The shipped browser bridge remains mock-only pending physical
+  telemetry and session-control integration.
 
 ## Host API (local only)
 

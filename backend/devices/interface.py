@@ -37,3 +37,10 @@ class DeviceInterface(ABC):
     def get_telemetry(self) -> dict: ...
     @abstractmethod
     def get_faults(self) -> list[dict]: ...
+
+    def check_ready(self) -> None:
+        """Verify connection, firmware readiness and interlocks; fail closed by default."""
+        raise DeviceError("Adapter readiness check not implemented.")
+
+    def inject_simulated_fault(self, enabled: bool) -> None:
+        raise DeviceError("Fault injection is mock-only.")

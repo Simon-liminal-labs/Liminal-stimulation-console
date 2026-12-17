@@ -47,8 +47,10 @@ def create_app(controller: Controller | None = None) -> FastAPI:
 
     @app.get("/api/v1/info")
     def info():
-        return {"schema_version":1, "backend":"python-mock", "hardware_connected":False,
-                "capabilities":controller.device.get_capabilities()}
+        capabilities = controller.device.get_capabilities()
+        return {"schema_version":1, "backend":"python-mock" if capabilities.get("source") == "simulated" else "python-device",
+                "hardware_connected":controller.device.get_status().get("hardware_connected", False),
+                "capabilities":capabilities}
 
     @app.get("/api/v1/snapshot")
     def snapshot():

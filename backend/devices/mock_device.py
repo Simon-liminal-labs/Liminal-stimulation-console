@@ -138,3 +138,11 @@ class MockDevice(DeviceInterface):
                 "acoustic_output_active": active, **temp,
                 "measured_voltage_v": None, "measured_current_a": None,
                 "measured_target_pressure_mpa": None, "device_timestamp_ms": None}
+
+    def check_ready(self):
+        self._ensure_idle()
+        if self.fault:
+            raise DeviceError("Clear the simulated fault first.")
+
+    def inject_simulated_fault(self, enabled):
+        self.set_fault(enabled)

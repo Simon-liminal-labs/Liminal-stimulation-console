@@ -39,3 +39,7 @@ Run state is held in memory. A server restart loses the mock session. The API
 is intentionally restricted to loopback and no real device is available.
 The demo login is not authentication. No patient data, secrets, or private
 calibration should be committed to this public repository.
+
+The controller accepts any DeviceInterface via create_app(Controller(adapter)).
+The default is MockDevice. Readiness is checked before configuration and start.
+The current browser bridge remains mock-only pending hardware integration.

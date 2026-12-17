@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 from math import isfinite
 from threading import RLock
 from backend.devices.interface import DeviceInterface, DeviceError
-from backend.devices.mock_device import MockDevice
 from backend.models.contracts import RunRequest
 from backend.models.acoustic import estimate
 from backend.models.thermal import demo_rise_c
@@ -48,9 +47,7 @@ class Controller:
         with self.lock:
             if self.device.get_status()["state"] in ("running","paused"):
                 raise DeviceError("A run is already active.")
-            # This server intentionally has no calibrated hardware control.
-            if not isinstance(self.device, MockDevice):
-                raise DeviceError("Real hardware integration is not enabled.")
+            self.device.check_ready()
             if request.configuration.duty_fraction <= 0:
                 raise DeviceError("Set a positive duty cycle.")
             if request.configuration.control_mode=="pressure" and not request.configuration.requested_target_pressure_mpa:
@@ -61,10 +58,12 @@ class Controller:
             accepted_config = self.device.configure(request.configuration)
             accepted_protocol = self.device.upload_protocol(request.protocol)
             accepted_request = RunRequest(mode=request.mode, configuration=accepted_config, protocol=accepted_protocol)
+            accepted_model = self.estimate(accepted_request) if accepted_request != request else model
+            self.device.check_ready()
             self.device.start()
             self.requested = request.model_dump(mode="json")
             self.accepted = accepted_request.model_dump(mode="json")
-            self.model_estimated = self.estimate(accepted_request) if accepted_request != request else model
+            self.model_estimated = accepted_model
             self._event("start")
             return self.snapshot()
 
@@ -78,8 +77,6 @@ class Controller:
 
     def inject_fault(self, enabled: bool):
         with self.lock:
-            if not isinstance(self.device, MockDevice):
-                raise DeviceError("Fault injection is mock-only.")
-            self.device.set_fault(enabled)
+            self.device.inject_simulated_fault(enabled)
             self._event("inject simulated fault" if enabled else "clear simulated fault")
             return self.snapshot()
