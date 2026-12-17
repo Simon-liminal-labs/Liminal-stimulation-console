@@ -86,6 +86,13 @@ class Protocol(Contract):
     recovery_s: NonNegative
     repetitions: Annotated[int, Field(ge=1, strict=True)]
 
+    @model_validator(mode="after")
+    def check_duration(self):
+        from math import isfinite
+        if not isfinite(self.total_s):
+            raise ValueError("Protocol duration must be finite.")
+        return self
+
     @property
     def cycle_s(self) -> float:
         return self.baseline_s + self.stimulation_s + self.recovery_s

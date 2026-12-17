@@ -34,7 +34,7 @@ function localStopPolling(){clearInterval(localPollTimer);localPollTimer=null;lo
 function localFail(err){
   localStopPolling();localError=String(err?.message||err);localReady=false;
   // A communication failure does not prove a stop. Do not start another run.
-  toast('Local mock state unavailable: '+localError);updateFooter();
+  toast('Local mock state unavailable: '+localError);if(mode!=='login')render();else updateFooter();
 }
 async function initializeLocal(){
   if(!localDevice)return;
@@ -75,6 +75,8 @@ function applyLocalSnapshot(snapshot,forceRender=false){
     timelineRun.elapsed=elapsed;
     timelineRun.status=st.state==='completed'?'Completed':st.state==='stopped'?'Stopped':st.state==='paused'?'Paused':'Running';
     monitor.t=Math.min(monitor.total,elapsed);
+    monitor.deviceSamples??=[];
+    if(!monitor.deviceSamples.length||monitor.deviceSamples.at(-1)[0]!==monitor.t){monitor.deviceSamples.push([monitor.t,t.device_temperature_c]);if(monitor.deviceSamples.length>1600)monitor.deviceSamples=monitor.deviceSamples.filter((_,i,a)=>i===0||i===a.length-1||i%2===0);}
     monitor.temp=t.target_temperature_rise_c;
     if(t.target_temperature_rise_c!==null&&(!monitor.samples.length||monitor.samples.at(-1)[0]!==monitor.t)){
       monitor.samples.push([monitor.t,monitor.temp]);if(monitor.samples.length>1600)monitor.samples=monitor.samples.filter((_,i,a)=>i===0||i===a.length-1||i%2===0);
@@ -101,12 +103,15 @@ async function startLocalRun(){
   localBusy=true;updateFooter();
   const settings=mode==='basic'?basicSettings():structuredClone(data);
   const requestedMode=mode;
+  // Prevent editing settings while waiting for the accepted configuration.
+  const fields=[...document.querySelectorAll('#controls input,#controls select,#basic-shell input,#basic-shell select')];
+  for(const field of fields){field.dataset.localLock=String(field.disabled);field.disabled=true;}
   try{
     const snapshot=await localDevice.start(makeRunRequest(settings,requestedMode));
     localRunId=snapshot.status.run_id;activeSettings=structuredClone(settings);
     activeCalc=legacyEstimate(snapshot.model_estimated);localError='';
     if(requestedMode==='basic'){timelineRun=null;basicElapsed=0;resetMonitor();}
-    else{const p=timelinePlan();timelineRun={plan:p,total:p.total,elapsed:0,status:'Running',playbackRate:1/60};resetMonitor(p.stim);}
+    else{const p=timelinePlan();timelineRun={plan:p,total:p.total,elapsed:0,status:'Running',playbackRate:1/60};resetMonitor(p.total);}
     record('Start Python mock run');
     localBusy=false;applyLocalSnapshot(snapshot,true);
     if(running)startLocalPolling();
@@ -118,7 +123,7 @@ async function startLocalRun(){
       warning=snapshot.status.faults.length>0;
     }catch{localFail(err);}
     toast(String(err.message||err));render();
-  }finally{localBusy=false;updateFooter();}
+  }finally{for(const field of fields){if(field.isConnected){field.disabled=field.dataset.localLock==='true';delete field.dataset.localLock;}}localBusy=false;updateFooter();}
 }
 async function localCommand(action){
   if(!localRunId||localBusy)return false;

@@ -1,5 +1,6 @@
 """Controller serializes commands and returns provenance-labelled snapshots."""
 from datetime import datetime, timezone
+from math import isfinite
 from threading import RLock
 from backend.devices.interface import DeviceInterface, DeviceError
 from backend.devices.mock_device import MockDevice
@@ -20,6 +21,8 @@ class Controller:
 
     def estimate(self, request: RunRequest):
         result = estimate(request)
+        if any(isinstance(v,(float,int)) and not isfinite(v) for v in result.values()):
+            raise ValueError("Model produced a non-finite value.")
         return {**result, "demo_temperature_rise_c": demo_rise_c(result["assumed_target_pressure_mpa"])}
 
     def _event(self, action):

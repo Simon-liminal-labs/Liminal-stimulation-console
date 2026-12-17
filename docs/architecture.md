@@ -12,7 +12,8 @@ UI -> device.js (adapter and unit conversion)
                                   -> future Nordic adapter (not implemented)
 ```
 
-The Python model is the reference for local estimates. The browser has an
+The Python model is the reference for local estimates and all accepted mock runs.
+Pending or invalid local input can show a labelled browser preview. The browser has an
 illustrative model fallback so the public demo runs without a server; parity
 tests are important until the static fallback is generated from Python.
 The homogeneous demo model assumes target pressure is achievable, but has no
@@ -30,7 +31,8 @@ The API exposes separate requested, accepted, model_estimated,
 simulated_telemetry, and device_reported fields. Mock acceptance is not
 hardware acknowledgement. Missing physical telemetry is null, never generated.
 The Python controller serializes commands and uses run IDs; the local frontend
-polls status during runs. A future Nordic adapter will be the sole device
+polls status during runs. Communication failures are marked as unknown/stale;
+there is no automatic retry of an ambiguous start. A future Nordic adapter will be the sole device
 transport boundary; packet format and firmware protocol remain undecided.
 
 Run state is held in memory. A server restart loses the mock session. The API
